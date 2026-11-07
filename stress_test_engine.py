@@ -298,7 +298,11 @@ class StressTestEngine:
 
     def __init__(self, portfolio: list[Loan]):
         # Only Active and Restructured loans get an ECL; Default and Written-Off loans are left out
-        self.active = [l for l in portfolio if l.status in ("Active", "Restructured")]
+        active_loans = []
+        for loan in portfolio:
+            if loan.status in ("Active", "Restructured"):
+                active_loans.append(loan)
+        self.active = active_loans
         self.results = {}
 
     def _classify_collateral(self, loan: Loan) -> str:
@@ -408,7 +412,9 @@ class StressTestEngine:
 
     def run_scenario(self, scenario: MacroScenario) -> dict:
         """Run one scenario over the active loans and summarise the losses."""
-        loan_results = [self.stress_one_loan(loan, scenario) for loan in self.active]
+        loan_results = []
+        for loan in self.active:
+            loan_results.append(self.stress_one_loan(loan, scenario))
         total_outstanding = sum(l.outstanding for l in self.active)
         total_ecl = sum(r["ecl"] for r in loan_results)
 
@@ -573,7 +579,13 @@ class ReportGenerator:
         print(f"  {'Sector':<20} {'Loans':>6} {'Outstanding':>14} {'ECL':>12} {'Prov %':>8}")
         print(f"  {'─' * (width - 4)}")
         sectors = self.results["adverse"]["sectors"]
-        for sector in sorted(sectors.keys(), key=lambda x: sectors[x]["provision_rate"], reverse=True):
+        # Sorting (negative provision rate, name) tuples puts the highest rate first;
+        # sectors with an equal rate break the tie alphabetically by name.
+        sector_order = []
+        for sector_name in sectors.keys():
+            sector_order.append((-sectors[sector_name]["provision_rate"], sector_name))
+        sector_order.sort()
+        for neg_provision_rate, sector in sector_order:
             data = sectors[sector]
             print(f"  {sector:<20} {data['count']:>6} "
                   f"KES {data['outstanding']:>10,.0f} "
@@ -754,7 +766,15 @@ class ReportGenerator:
             c.border = thin_border
 
         sectors = self.results["adverse"]["sectors"]
-        sector_names = sorted(sectors, key=lambda x: sectors[x]["provision_rate"], reverse=True)
+        # Sorting (negative provision rate, name) tuples puts the highest rate first;
+        # sectors with an equal rate break the tie alphabetically by name.
+        sector_order = []
+        for sector_name in sectors:
+            sector_order.append((-sectors[sector_name]["provision_rate"], sector_name))
+        sector_order.sort()
+        sector_names = []
+        for neg_provision_rate, sector_name in sector_order:
+            sector_names.append(sector_name)
         for row_idx, sector in enumerate(sector_names, 3):
             data = sectors[sector]
             vals = [sector, data["count"], data["outstanding"], data["ecl"], data["provision_rate"]]
@@ -824,8 +844,13 @@ if __name__ == "__main__":
     print("\n[1/4] Generating synthetic SACCO portfolio...")
     generator = PortfolioGenerator(seed=42)
     portfolio = generator.generate(n_loans=2000)
-    active_loans = [l for l in portfolio if l.status in ("Active", "Restructured")]
-    default_loans = [l for l in portfolio if l.status == "Default"]
+    active_loans = []
+    default_loans = []
+    for loan in portfolio:
+        if loan.status in ("Active", "Restructured"):
+            active_loans.append(loan)
+        if loan.status == "Default":
+            default_loans.append(loan)
     active_count = len(active_loans)
     default_count = len(default_loans)
     total_outstanding = sum(l.outstanding for l in active_loans)

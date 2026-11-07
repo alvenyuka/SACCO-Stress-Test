@@ -41,6 +41,17 @@ def build_results():
     sectors = {name: {"ecl_kes": round(v["ecl"], 2), "provision_rate": v["provision_rate"]}
                for name, v in results["adverse"]["sectors"].items()}
     weighted = results["weighted_ecl"]
+
+    # Sorting (negative provision rate, name) tuples puts the highest rate first;
+    # sectors with an equal rate break the tie alphabetically by name.
+    sector_order = []
+    for name in sectors:
+        sector_order.append((-sectors[name]["provision_rate"], name))
+    sector_order.sort()
+    adverse_by_sector = {}
+    for neg_provision_rate, name in sector_order:
+        adverse_by_sector[name] = sectors[name]
+
     return {
         "seed": SEED,
         "n_loans": N_LOANS,
@@ -51,7 +62,7 @@ def build_results():
         "scenarios": scenarios,
         "probability_weighted": {"total_ecl_kes": round(weighted["total_ecl"], 2),
                                  "provision_rate": weighted["provision_rate"]},
-        "adverse_by_sector": dict(sorted(sectors.items(), key=lambda kv: -kv[1]["provision_rate"])),
+        "adverse_by_sector": adverse_by_sector,
     }
 
 
