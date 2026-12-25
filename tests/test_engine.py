@@ -47,3 +47,17 @@ def test_committed_results_match_a_fresh_run(fresh):
     with open(os.path.join(ROOT, "outputs", "results.json"), encoding="utf-8") as f:
         committed = json.load(f)
     assert committed == json.loads(json.dumps(fresh))
+
+
+def test_sector_rankings_the_readme_states(fresh):
+    # README question 4: agriculture has the highest adverse loss rate, education the largest loss in shillings
+    sectors = fresh["adverse_by_sector"]
+    highest_rate_sector = None
+    largest_loss_sector = None
+    for name in sectors:
+        if highest_rate_sector is None or sectors[name]["provision_rate"] > sectors[highest_rate_sector]["provision_rate"]:
+            highest_rate_sector = name
+        if largest_loss_sector is None or sectors[name]["ecl_kes"] > sectors[largest_loss_sector]["ecl_kes"]:
+            largest_loss_sector = name
+    assert highest_rate_sector == "Agriculture"
+    assert largest_loss_sector == "Education"
