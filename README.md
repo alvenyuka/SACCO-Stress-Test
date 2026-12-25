@@ -11,15 +11,19 @@ A Python tool that estimates how much a Kenyan savings and credit co-operative c
 
 A **SACCO** (savings and credit co-operative) lends its members' own savings back to them, so when borrowers stop repaying, the loss comes straight out of members' capital. Under the accounting standard **IFRS 9**, a lender must set aside money today for loans that may go bad. That amount is the **expected credit loss (ECL)**. The board needs to know how large it would be if the economy turned bad, and whether capital would still be enough afterwards.
 
-This project answers that: how much would the expected credit loss rise in a drought-and-inflation shock, and would capital stay above 10% of the loan book?
+I built the stress test a SACCO finance team would run before a bad year, then put to it the four questions a board asks first.
 
 **Data: the loan book is synthetic.** `PortfolioGenerator` in `stress_test_engine.py` invents 2,000 loans (seed 42, KES 231,864,700 outstanding). No real SACCO or member data is used, so the results show how the model behaves, not the state of any real lender.
 
-## Results
+## The questions and what I found
 
-- In the base scenario the expected credit loss is KES 1,813,103. In the severely adverse scenario it is KES 19,270,186, about ten times as much.
-- Weighting the three scenarios by how likely each is (60%, 30%, 10%) gives KES 5,439,466. IFRS 9 asks for a probability-weighted loss like this; Limits lists what this simplified version leaves out.
-- The **capital ratio** here is equity divided by the loan book, after taking off the expected loss. With equity assumed at 15% of loans, it falls from 14.2% (base) to 11.5% (adverse) to 6.7% (severe). The severe case is KES 7,676,951 short of a 10% minimum.
+**1. How much could we lose on our loans if the economy turns bad?** In the base scenario the expected credit loss is KES 1,813,103. In the severely adverse scenario (drought, inflation and a weaker shilling together) it is KES 19,270,186, about ten times as much. Steps 3 to 6.
+
+**2. What single loss figure belongs in the accounts?** IFRS 9 asks for a loss weighted by how likely each scenario is. With weights of 60%, 30% and 10% that is KES 5,439,466. Step 7; Limits lists what this simplified version leaves out.
+
+**3. Would our capital still be enough afterwards?** Not in the worst case. The **capital ratio** here is equity divided by the loan book, after taking off the expected loss. With equity assumed at 15% of loans, it falls from 14.2% (base) to 11.5% (adverse) to 6.7% (severe), and the severe case is KES 7,676,951 short of a 10% minimum. Step 8.
+
+**4. Which members' loans are hit hardest?** By loss rate, agriculture: 4.52% of its outstanding loans under the adverse scenario, against about 2.94% for services and manufacturing, the lowest. That ranking is built in, because the engine assumes farmers feel an output fall twice over (step 5). In shillings, education loans lose slightly more, KES 1,198,332 against KES 1,085,603 for agriculture, because the book lends more to them. Step 5 and the sector chart below.
 
 The **severity score** is one number for how bad a scenario is: a weighted sum of how far each economic input is on the bad side of normal (step 5 gives the inputs). Higher is worse.
 
@@ -88,7 +92,7 @@ On PowerShell the prefix form does not work; use `$env:PYTHONIOENCODING='utf-8';
 
 ```bash
 python make_figures.py                                 # writes outputs/results.json and the two charts
-pip install pytest && python -m pytest                 # 5 tests
+pip install pytest && python -m pytest                 # 6 tests
 ```
 
 ## Project structure
@@ -99,8 +103,8 @@ make_figures.py         writes outputs/results.json and the charts in figures/
 outputs/results.json    every figure quoted above
 output/                 the Excel workbook written by stress_test_engine.py
 figures/                the two charts
-tests/test_engine.py    5 tests: same seed same result, loss rises with severity, weighted ECL arithmetic,
-                        capital arithmetic, committed results match a fresh run
+tests/test_engine.py    6 tests: same seed same result, loss rises with severity, weighted ECL arithmetic,
+                        capital arithmetic, committed results match a fresh run, the sector rankings above
 ```
 
 ## License
