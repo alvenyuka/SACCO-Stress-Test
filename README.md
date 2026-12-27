@@ -46,9 +46,9 @@ Each line is a decision I made, the option I turned down, and why.
 
 - **A synthetic loan book with a fixed seed, not a real lender's data.** The figures show how the model behaves, not any lender's position, and every run produces the same loans.
 - **Scenario values set by hand and labelled as mine, not presented as a regulator's.** They are not taken from CBK or SASRA, and the Limits section says so.
-- **Loss given default from collateral cover, not one flat rate.** A loan backed by collateral loses less when the borrower defaults, so the rate falls as cover rises.
+- **Loss given default from collateral cover, not one flat rate.** A loan backed by collateral loses less when the borrower defaults, so the rate falls in three bands as cover rises (in the severe scenario the two lower bands both reach the cap).
 - **Stress through PD and LGD only, with no stage migration claimed.** An unused migration method made it look as if loans moved between stages, so I removed it and the Limits section states the gap.
-- **Figures checked by tests against the results file, not typed by hand.** `tests/test_engine.py` re-runs the engine, so the README cannot drift from the code.
+- **Results checked against a fresh run, not typed by hand.** `tests/test_engine.py` re-runs the engine and checks `outputs/results.json`, the file every figure here is copied from, so that file cannot drift from the code.
 
 ## How I built it
 
@@ -63,7 +63,7 @@ Each step is a piece of `stress_test_engine.py` unless stated.
 7. **Weight the scenarios.** `run_all_scenarios` multiplies each scenario's total by its probability and sums them.
 8. **Test capital.** `make_figures.py` takes equity as 15% of the loan book, subtracts each scenario's loss, and divides by the loan book. This is a simplified **capital adequacy ratio**: capital as a share of what the lender has lent. The shortfall is how much extra capital would bring the ratio back to 10%.
 9. **Write the outputs.** `stress_test_engine.py` prints a console report and writes a four-sheet Excel workbook to `output/` (Executive Summary, IFRS 9 Staging, Sector Analysis, Weighted ECL). The Executive Summary opens with four headline figures (total outstanding, active loans, weighted ECL, weighted provision rate), each written under its label. `make_figures.py` writes `outputs/results.json` and the two charts in `figures/`.
-10. **Lock the numbers with tests.** `tests/test_engine.py` re-runs the engine and checks the result against `outputs/results.json`, so the figures above cannot drift from the code.
+10. **Lock the numbers with tests.** `tests/test_engine.py` re-runs the engine and checks the result against `outputs/results.json`, so the file the figures above are copied from cannot drift from the code.
 
 ## Problems I hit
 
