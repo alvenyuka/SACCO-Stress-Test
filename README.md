@@ -40,6 +40,16 @@ All figures are in `outputs/results.json`, which `make_figures.py` writes from a
 
 *Under the adverse scenario agriculture has the highest loss rate (4.52% of outstanding), because the engine multiplies agricultural loans' probability of default by 1.3 when the agricultural output shock is -15% (1 + 15% x 2). Services and manufacturing are lowest, both about 2.94%.*
 
+## Choices I made
+
+Each line is a decision I made, the option I turned down, and why.
+
+- **A synthetic loan book with a fixed seed, not a real lender's data.** The figures show how the model behaves, not any lender's position, and every run produces the same loans.
+- **Scenario values set by hand and labelled as mine, not presented as a regulator's.** They are not taken from CBK or SASRA, and the Limits section says so.
+- **Loss given default from collateral cover, not one flat rate.** A loan backed by collateral loses less when the borrower defaults, so the rate falls as cover rises.
+- **Stress through PD and LGD only, with no stage migration claimed.** An unused migration method made it look as if loans moved between stages, so I removed it and the Limits section states the gap.
+- **Figures checked by tests against the results file, not typed by hand.** `tests/test_engine.py` re-runs the engine, so the README cannot drift from the code.
+
 ## How I built it
 
 Each step is a piece of `stress_test_engine.py` unless stated.
