@@ -40,11 +40,21 @@ All figures are in `outputs/results.json`, which `make_figures.py` writes from a
 
 *Under the adverse scenario agriculture has the highest loss rate (4.52% of outstanding), because the engine multiplies agricultural loans' probability of default by 1.3 when the agricultural output shock is -15% (1 + 15% x 2). Services and manufacturing are lowest, both about 2.94%.*
 
+## Choices I made
+
+Each line is a decision I made, the option I turned down, and why.
+
+- **A synthetic loan book with a fixed seed, not a real lender's data.** The figures show how the model behaves, not any lender's position, and every run produces the same loans.
+- **Scenario values set by hand and labelled as mine, not presented as a regulator's.** They are not taken from CBK or SASRA, and the Limits section says so.
+- **Loss given default from collateral cover, not one flat rate.** A loan backed by collateral loses less when the borrower defaults, so the rate falls in three bands as cover rises (in the severe scenario the two lower bands both reach the cap).
+- **Stress through PD and LGD only, not stage migration.** An unused migration method made it look as if loans moved between stages, so I removed it and the Limits section states the gap.
+- **Results checked against a fresh run, not typed by hand.** `tests/test_engine.py` re-runs the engine and checks `outputs/results.json`, the file every figure here is copied from, so that file cannot drift from the code.
+
 ## How I built it
 
 Each step is a piece of `stress_test_engine.py` unless stated.
 
-1. **Make a loan book.** `PortfolioGenerator` draws 2,000 loans across five products (Emergency, Development, School Fees, Business, Asset Finance), ten branches and nine borrower sectors. Loan size follows the borrower's income, and rates and terms follow the product. The fixed seed means every run produces the same loans.
+1. **Make a loan book.** `PortfolioGenerator` draws 2,000 loans across five products (Emergency, Development, School Fees, Business, Asset Finance), ten branches and nine borrower sectors. Loan size follows the borrower's income, and rates and terms follow the product.
 2. **Put each loan in an IFRS 9 stage.** The three **stages** sort loans by how much trouble they are in: Stage 1 is performing, Stage 2 has had a significant rise in risk (here, more than 30 days past due or restructured), Stage 3 is credit-impaired (more than 90 days past due, or defaulted or written off; the engine then drops defaulted and written-off loans, see Limits). Staging is the `Loan.ifrs9_stage` property.
 3. **Give each loan a probability of default.** The **probability of default (PD)** is the chance the borrower fails to repay over the period. It starts from a table by stage and product (for example 2.0% for a Stage 1 Emergency loan), then is scaled up for the scenario and for risky borrowers (`_get_pd`, step 5 below), and capped at 99%.
 4. **Give each loan a loss given default.** The **loss given default (LGD)** is the share of the balance the lender loses if the borrower does default. It is 65% for an unsecured loan, 45% if collateral covers 30% to 80% of the balance, and 25% if it covers 80% or more (`_get_lgd`). It is then multiplied by 1 + 0.03 x severity score, because collateral sells for less in a downturn, and capped at 95%. In the severe scenario (score 57) unsecured and partly secured loans reach that cap.
@@ -53,7 +63,7 @@ Each step is a piece of `stress_test_engine.py` unless stated.
 7. **Weight the scenarios.** `run_all_scenarios` multiplies each scenario's total by its probability and sums them.
 8. **Test capital.** `make_figures.py` takes equity as 15% of the loan book, subtracts each scenario's loss, and divides by the loan book. This is a simplified **capital adequacy ratio**: capital as a share of what the lender has lent. The shortfall is how much extra capital would bring the ratio back to 10%.
 9. **Write the outputs.** `stress_test_engine.py` prints a console report and writes a four-sheet Excel workbook to `output/` (Executive Summary, IFRS 9 Staging, Sector Analysis, Weighted ECL). The Executive Summary opens with four headline figures (total outstanding, active loans, weighted ECL, weighted provision rate), each written under its label. `make_figures.py` writes `outputs/results.json` and the two charts in `figures/`.
-10. **Lock the numbers with tests.** `tests/test_engine.py` re-runs the engine and checks the result against `outputs/results.json`, so the figures above cannot drift from the code.
+10. **Lock the numbers with tests** (`tests/test_engine.py`, see Choices I made).
 
 ## Problems I hit
 
