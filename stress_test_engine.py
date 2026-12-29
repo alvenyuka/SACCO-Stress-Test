@@ -879,7 +879,7 @@ if __name__ == "__main__":
 
     # Excel report
     print("[4/4] Generating Excel report...")
-    output_path = "output/sacco_stress_test_report.xlsx"
+    output_path = "outputs/sacco_stress_test_report.xlsx"
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     reporter.to_excel(output_path)
 
