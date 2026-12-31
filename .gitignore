@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+_archive/
+.ipynb_checkpoints/
+.pytest_cache/

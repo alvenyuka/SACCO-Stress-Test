@@ -7,7 +7,7 @@
   "minimum_capital_ratio": 0.1,
   "scenarios": {
     "base": {
-      "name": "Base Case",
+      "name": "Normal year",
       "probability_weight": 0.6,
       "severity_score": 2.4,
       "total_ecl_kes": 1813103.44,
@@ -16,7 +16,7 @@
       "capital_shortfall_to_minimum_kes": 0.0
     },
     "adverse": {
-      "name": "Adverse",
+      "name": "Bad year",
       "probability_weight": 0.3,
       "severity_score": 27.1,
       "total_ecl_kes": 8081951.5,
@@ -25,7 +25,7 @@
       "capital_shortfall_to_minimum_kes": 0.0
     },
     "severe": {
-      "name": "Severely Adverse",
+      "name": "Very bad year",
       "probability_weight": 0.1,
       "severity_score": 57.0,
       "total_ecl_kes": 19270186.27,
@@ -75,5 +75,62 @@
       "ecl_kes": 758419.7,
       "provision_rate": 0.029424396318942236
     }
-  }
+  },
+  "loans_past_end_date": {
+    "count": 649,
+    "share_of_lending": 0.030606211294776652,
+    "median_days_late": 8
+  },
+  "what_if": [
+    {
+      "change": "As built",
+      "adverse": 0.11514367430661071,
+      "severe": 0.06689038361596224
+    },
+    {
+      "change": "Loans past their end date count as late",
+      "adverse": 0.09887297885361593,
+      "severe": 0.049093176710383254
+    },
+    {
+      "change": "Chance of default is half as high",
+      "adverse": 0.13240858897451832,
+      "severe": 0.10797188774315365
+    },
+    {
+      "change": "Chance of default is twice as high",
+      "adverse": 0.08094211451764757,
+      "severe": -0.013906707273681596
+    },
+    {
+      "change": "Half as much is lost on each default",
+      "adverse": 0.13160070739530424,
+      "severe": 0.09940677226848244
+    },
+    {
+      "change": "One in ten healthy loans gets worse",
+      "adverse": 0.10741649194551822,
+      "severe": 0.04824896661716942
+    },
+    {
+      "change": "Each member's debts are added together",
+      "adverse": 0.1122494279638082,
+      "severe": 0.05971863849909019
+    },
+    {
+      "change": "Starting capital is 12%",
+      "adverse": 0.08514367430661071,
+      "severe": 0.03689038361596224
+    },
+    {
+      "change": "Starting capital is 18%",
+      "adverse": 0.1451436743066107,
+      "severe": 0.09689038361596224
+    },
+    {
+      "change": "No drought",
+      "adverse": 0.1299298366245487,
+      "severe": 0.10731541536939429
+    }
+  ]
 }
