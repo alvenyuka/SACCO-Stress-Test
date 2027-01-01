@@ -11,7 +11,7 @@
       "probability_weight": 0.6,
       "severity_score": 2.4,
       "total_ecl_kes": 1813103.44,
-      "provision_rate": 0.007819661380106587,
+      "provision_rate": 0.007819661380106598,
       "capital_ratio_after_losses": 0.1421803386198934,
       "capital_shortfall_to_minimum_kes": 0.0
     },
@@ -20,8 +20,8 @@
       "probability_weight": 0.3,
       "severity_score": 27.1,
       "total_ecl_kes": 8081951.5,
-      "provision_rate": 0.03485632569338929,
-      "capital_ratio_after_losses": 0.11514367430661071,
+      "provision_rate": 0.03485632569338939,
+      "capital_ratio_after_losses": 0.11514367430661061,
       "capital_shortfall_to_minimum_kes": 0.0
     },
     "severe": {
@@ -29,39 +29,27 @@
       "probability_weight": 0.1,
       "severity_score": 57.0,
       "total_ecl_kes": 19270186.27,
-      "provision_rate": 0.08310961638403776,
-      "capital_ratio_after_losses": 0.06689038361596224,
+      "provision_rate": 0.08310961638403785,
+      "capital_ratio_after_losses": 0.06689038361596214,
       "capital_shortfall_to_minimum_kes": 7676951.27
     }
   },
   "probability_weighted": {
     "total_ecl_kes": 5439466.14,
-    "provision_rate": 0.023459656174484516
+    "provision_rate": 0.02345965617448456
   },
   "adverse_by_sector": {
     "Agriculture": {
       "ecl_kes": 1085603.07,
-      "provision_rate": 0.04520407859891071
-    },
-    "Education": {
-      "ecl_kes": 1198332.19,
-      "provision_rate": 0.03969696193725776
-    },
-    "Trade": {
-      "ecl_kes": 870136.45,
-      "provision_rate": 0.03642003080567728
-    },
-    "Transport": {
-      "ecl_kes": 845589.67,
-      "provision_rate": 0.03566925682516114
+      "provision_rate": 0.04520407859891072
     },
     "Construction": {
       "ecl_kes": 913825.18,
-      "provision_rate": 0.0346672475995736
+      "provision_rate": 0.034667247599573604
     },
-    "Personal": {
-      "ecl_kes": 821662.95,
-      "provision_rate": 0.03269181295158672
+    "Education": {
+      "ecl_kes": 1198332.19,
+      "provision_rate": 0.03969696193725774
     },
     "Health": {
       "ecl_kes": 741667.4,
@@ -69,11 +57,23 @@
     },
     "Manufacturing": {
       "ecl_kes": 846714.89,
-      "provision_rate": 0.029445217279416878
+      "provision_rate": 0.029445217279416885
+    },
+    "Personal": {
+      "ecl_kes": 821662.95,
+      "provision_rate": 0.03269181295158674
     },
     "Services": {
       "ecl_kes": 758419.7,
-      "provision_rate": 0.029424396318942236
+      "provision_rate": 0.029424396318942246
+    },
+    "Trade": {
+      "ecl_kes": 870136.45,
+      "provision_rate": 0.036420030805677274
+    },
+    "Transport": {
+      "ecl_kes": 845589.67,
+      "provision_rate": 0.03566925682516114
     }
   },
   "loans_past_end_date": {
@@ -81,56 +81,67 @@
     "share_of_lending": 0.030606211294776652,
     "median_days_late": 8
   },
+  "set_aside_if_past_end_counts_as_late_kes": 8050570.18,
   "what_if": [
     {
       "change": "As built",
-      "adverse": 0.11514367430661071,
-      "severe": 0.06689038361596224
+      "adverse": 0.1151436743066106,
+      "severe": 0.06689038361596214
     },
     {
       "change": "Loans past their end date count as late",
-      "adverse": 0.09887297885361593,
-      "severe": 0.049093176710383254
+      "adverse": 0.09887297885361598,
+      "severe": 0.049093176710383185
     },
     {
       "change": "Chance of default is half as high",
       "adverse": 0.13240858897451832,
-      "severe": 0.10797188774315365
+      "severe": 0.1079718877431537
     },
     {
       "change": "Chance of default is twice as high",
-      "adverse": 0.08094211451764757,
-      "severe": -0.013906707273681596
+      "adverse": 0.08094211451764732,
+      "severe": -0.013906707273681845
     },
     {
       "change": "Half as much is lost on each default",
-      "adverse": 0.13160070739530424,
-      "severe": 0.09940677226848244
+      "adverse": 0.13257183629073335,
+      "severe": 0.10844519178641684
+    },
+    {
+      "change": "Twice as much is lost on each default",
+      "adverse": 0.09546946016362115,
+      "severe": 0.04694831110557149
+    },
+    {
+      "change": "Unsecured loans lose the same share every year",
+      "adverse": 0.11769423987351231,
+      "severe": 0.0716312836322216
     },
     {
       "change": "One in ten healthy loans gets worse",
-      "adverse": 0.10741649194551822,
-      "severe": 0.04824896661716942
+      "adverse": 0.10741649194551825,
+      "severe": 0.04824896661716953
     },
     {
       "change": "Each member's debts are added together",
-      "adverse": 0.1122494279638082,
+      "adverse": 0.11224942796380818,
       "severe": 0.05971863849909019
     },
     {
       "change": "Starting capital is 12%",
-      "adverse": 0.08514367430661071,
-      "severe": 0.03689038361596224
+      "adverse": 0.0851436743066106,
+      "severe": 0.03689038361596214
     },
     {
       "change": "Starting capital is 18%",
-      "adverse": 0.1451436743066107,
-      "severe": 0.09689038361596224
+      "adverse": 0.1451436743066106,
+      "severe": 0.09689038361596214
     },
     {
       "change": "No drought",
-      "adverse": 0.1299298366245487,
-      "severe": 0.10731541536939429
+      "adverse": 0.12992983662454868,
+      "severe": 0.10731541536939435
     }
   ]
 }

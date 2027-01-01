@@ -10,7 +10,7 @@ import numpy as np
 REPORT_DATE = date(2026, 9, 30)  # fixed, so the loans are the same on every run
 DAYS_PER_MONTH = 365.25 / 12
 EQUITY_SHARE = 0.15              # assumed capital: 15% of loans before any losses
-MIN_CAPITAL_RATIO = 0.10         # the minimum I test against
+MIN_CAPITAL_RATIO = 0.10         # my own test level, not the legal calculation
 
 
 @dataclass
@@ -34,8 +34,6 @@ class Loan:
 
     @property
     def ifrs9_stage(self) -> int:
-        if self.status in ("Default", "Written-Off"):
-            return 3
         if self.dpd > 90:
             return 3
         if self.dpd > 30 or self.status == "Restructured":
@@ -105,16 +103,13 @@ class PortfolioGenerator:
             income = self.rng.lognormal(mean=11.15, sigma=0.55)
             income = max(15_000, min(income, 500_000))
 
-            # Loan amount: multiple of income, depends on product
             multiple = self.rng.uniform(1, params["max_multiple"])
             principal = round(income * multiple / 1000) * 1000
             principal = max(10_000, min(principal, 5_000_000))
 
-            # Rate and term
             rate = self.rng.uniform(*params["rate_range"])
             term = self.rng.randint(params["term_range"][0], params["term_range"][1] + 1)
 
-            # Disbursement date: last 3 years
             days_ago = self.rng.randint(30, 1095)
             disb_date = REPORT_DATE - timedelta(days=days_ago)
 
@@ -125,27 +120,21 @@ class PortfolioGenerator:
             outstanding = principal * max(0.05, (1 - repayment_fraction) * noise)
             outstanding = round(outstanding / 100) * 100
 
-            # DPD: exponential with product-dependent rate
+            # Days late: most loans are close to zero, a few are very late
             dpd_lambda = {"Emergency": 15, "Development": 8, "School Fees": 12,
                           "Business": 10, "Asset Finance": 6}
             dpd = int(self.rng.exponential(dpd_lambda[product]))
-            # Higher DPD more likely for high loan-to-income
+            # Members who borrow a lot compared with their income run later
             lti = principal / (income * 12)
             if lti > 0.4:
                 dpd = int(dpd * self.rng.uniform(1.0, 2.5))
             dpd = max(0, min(dpd, 365))
 
-            # Status
-            if dpd > 180 and self.rng.random() < 0.7:
-                status = "Default"
-            elif dpd > 270 and self.rng.random() < 0.5:
-                status = "Written-Off"
-            elif dpd > 90 and self.rng.random() < 0.15:
+            if dpd > 90 and self.rng.random() < 0.15:
                 status = "Restructured"
             else:
                 status = "Active"
 
-            # Collateral
             if product in ("Business", "Asset Finance"):
                 collateral = principal * self.rng.uniform(0.5, 1.2)
             elif product == "Development":
@@ -177,8 +166,7 @@ class PortfolioGenerator:
         return loans
 
 
-# Severity score weights: points added per unit of each macro variable.
-# Only the part of a variable on the bad side of its threshold counts.
+# Points each input adds to the severity score. My own weights.
 GDP_WEIGHT = 2.0              # per percentage point of negative GDP growth
 INFLATION_THRESHOLD = 5       # inflation above this (%) counts as stress
 INFLATION_WEIGHT = 1.0        # per point of inflation above the threshold
@@ -191,16 +179,15 @@ AGRI_WEIGHT = 0.8             # per % fall in agricultural output
 
 @dataclass
 class MacroScenario:
-    """Economic scenario parameters for stress testing."""
+    """One situation. Everything is in %, except the probability."""
     name: str
-    description: str
-    gdp_growth: float          # Annual GDP growth rate
-    inflation: float           # Annual inflation rate
-    cbr_rate: float            # Central Bank Rate
-    unemployment_change: float  # Change in unemployment (pp)
-    shilling_depreciation: float  # KES depreciation vs USD (%)
-    agricultural_shock: float  # Agricultural output change (%)
-    probability: float         # Scenario probability for weighted ECL
+    gdp_growth: float
+    inflation: float
+    cbr_rate: float               # the central bank's interest rate
+    unemployment_change: float    # percentage points
+    shilling_depreciation: float
+    agricultural_shock: float     # change in farm output
+    probability: float            # weight in the average
 
     @property
     def severity_score(self) -> float:
@@ -215,25 +202,22 @@ class MacroScenario:
                 + unemployment_points + depreciation_points + agri_points)
 
 
-# Three hand-set scenarios. The values are my own assumptions, not taken from CBK or SASRA.
+# My own assumptions, not taken from the Central Bank of Kenya or SASRA
 SCENARIOS = {
     "base": MacroScenario(
         name="Normal year",
-        description="Current economic trajectory continues. GDP growth ~5%, inflation stabilising, stable KES.",
         gdp_growth=5.0, inflation=6.5, cbr_rate=10.0,
         unemployment_change=0.0, shilling_depreciation=3.0,
         agricultural_shock=0.0, probability=0.60,
     ),
     "adverse": MacroScenario(
         name="Bad year",
-        description="Regional drought + global commodity shock. GDP slows, inflation spikes, KES weakens.",
         gdp_growth=2.0, inflation=10.5, cbr_rate=13.0,
         unemployment_change=3.0, shilling_depreciation=12.0,
         agricultural_shock=-15.0, probability=0.30,
     ),
     "severe": MacroScenario(
         name="Very bad year",
-        description="Combined drought, political instability, global recession. Credit freeze, mass defaults.",
         gdp_growth=-1.5, inflation=14.0, cbr_rate=16.0,
         unemployment_change=7.0, shilling_depreciation=25.0,
         agricultural_shock=-30.0, probability=0.10,
@@ -241,7 +225,7 @@ SCENARIOS = {
 }
 
 
-# PD and LGD adjustment constants (all hand-set assumptions)
+# How the situation and the member change the chance of default (PD) and the share lost (LGD). My own numbers.
 PD_PER_SEVERITY_POINT = 0.08  # each severity point raises PD by 8%
 LTI_HIGH = 0.5                # loan-to-income above this is high-risk
 LTI_HIGH_MULTIPLIER = 1.3     # PD multiplier for high loan-to-income
@@ -251,14 +235,14 @@ AGRI_SHOCK_TRIGGER = -10      # agricultural sector is hit when output falls by 
 AGRI_SECTOR_SENSITIVITY = 2   # agriculture borrowers feel the output fall twice over
 DEPRECIATION_TRIGGER = 10     # trade and transport are hit when the shilling loses more than 10%
 MAX_PD = 0.99                 # cap so PD stays below 100%
-LGD_PER_SEVERITY_POINT = 0.03  # collateral loses value under stress: 3% more LGD per severity point
+LGD_PER_SEVERITY_POINT = 0.03  # collateral sells for less, and unsecured debts are harder to collect
 MAX_LGD = 0.95                # cap on stressed LGD
 
 
 class StressTestEngine:
     """Apply the situations to a loan book: loss = chance of default x share lost x amount owed."""
 
-    # PD parameters by IFRS 9 stage and product
+    # Chance of default. For stage 3 it is the chance that a loan already very late is not brought back on track.
     STAGE_PD = {
         1: {"Emergency": 0.020, "Development": 0.012, "School Fees": 0.018,
             "Business": 0.015, "Asset Finance": 0.010},
@@ -268,7 +252,7 @@ class StressTestEngine:
             "Business": 0.450, "Asset Finance": 0.350},
     }
 
-    # LGD by collateral status
+    # Share lost, before the situation makes it worse
     LGD = {
         "unsecured": 0.65,
         "partially_secured": 0.45,
@@ -276,15 +260,10 @@ class StressTestEngine:
     }
 
     def __init__(self, portfolio: list[Loan], pd_factor: float = 1.0, lgd_factor: float = 1.0):
-        # The two factors scale the PD and LGD tables, to test what happens if they are wrong
+        # The two factors test what happens if my numbers are too high or too low
         self.pd_factor = pd_factor
         self.lgd_factor = lgd_factor
-        # Only Active and Restructured loans get an ECL; Default and Written-Off loans are left out
-        active_loans = []
-        for loan in portfolio:
-            if loan.status in ("Active", "Restructured"):
-                active_loans.append(loan)
-        self.active = active_loans
+        self.loans = portfolio
 
     def _classify_collateral(self, loan: Loan) -> str:
         if loan.collateral_coverage >= 0.8:
@@ -320,9 +299,9 @@ class StressTestEngine:
 
     def _get_lgd(self, loan: Loan, scenario: MacroScenario) -> float:
         """Scenario-adjusted loss given default for one loan."""
-        base_lgd = self.LGD[self._classify_collateral(loan)] * self.lgd_factor
-        collateral_haircut = 1.0 + scenario.severity_score * LGD_PER_SEVERITY_POINT
-        return min(base_lgd * collateral_haircut, MAX_LGD)
+        base_lgd = self.LGD[self._classify_collateral(loan)]
+        stressed_lgd = min(base_lgd * (1.0 + scenario.severity_score * LGD_PER_SEVERITY_POINT), MAX_LGD)
+        return min(stressed_lgd * self.lgd_factor, MAX_LGD)
 
     def stress_one_loan(self, loan: Loan, scenario: MacroScenario) -> dict:
         """PD, LGD and ECL for one loan under one scenario."""
@@ -332,27 +311,21 @@ class StressTestEngine:
         ecl = prob_default * lgd * ead
 
         return {
-            "loan_id": loan.loan_id,
-            "member": loan.member_name,
-            "branch": loan.branch,
-            "product": loan.product,
             "sector": loan.sector,
             "outstanding": loan.outstanding,
             "stage": loan.ifrs9_stage,
-            "dpd": loan.dpd,
             "pd": round(prob_default, 6),
             "lgd": round(lgd, 4),
-            "ead": ead,
             "ecl": round(ecl, 2),
-            "provision_rate": round(ecl / ead, 6) if ead > 0 else 0,
-            "collateral_status": self._classify_collateral(loan),
-            "lti": round(loan.loan_to_income, 4),
         }
 
     def summarise_group(self, rows: list) -> dict:
-        """Count, outstanding, ECL and provision rate for a list of loan results."""
-        outstanding = sum(r["outstanding"] for r in rows)
-        ecl = sum(r["ecl"] for r in rows)
+        """Number of loans, amount owed and expected loss for a group."""
+        outstanding = 0
+        ecl = 0
+        for row in rows:
+            outstanding += row["outstanding"]
+            ecl += row["ecl"]
         provision_rate = ecl / outstanding if outstanding > 0 else 0
         return {
             "count": len(rows),
@@ -361,42 +334,40 @@ class StressTestEngine:
             "provision_rate": provision_rate,
         }
 
-    def summarise_by(self, loan_results: list, column: str) -> dict:
-        """One summary per distinct value of `column` (product, branch or sector)."""
-        summary = {}
+    def summarise_sectors(self, loan_results: list) -> dict:
         groups = {}
         for row in loan_results:
-            groups.setdefault(row[column], []).append(row)
-        for value in sorted(groups):
-            summary[value] = self.summarise_group(groups[value])
+            groups.setdefault(row["sector"], []).append(row)
+        summary = {}
+        for sector in sorted(groups):
+            summary[sector] = self.summarise_group(groups[sector])
         return summary
 
-    def summarise_stages(self, loan_results: list, total_outstanding: float) -> dict:
-        """Same summary per IFRS 9 stage, plus average PD and LGD and share of the portfolio."""
+    def summarise_stages(self, loan_results: list) -> dict:
+        """The same totals for each stage, with the average chance of default and share lost."""
         stage_summary = {}
         for stage in [1, 2, 3]:
-            rows = [r for r in loan_results if r["stage"] == stage]
+            rows = []
+            chances = []
+            shares_lost = []
+            for row in loan_results:
+                if row["stage"] == stage:
+                    rows.append(row)
+                    chances.append(row["pd"])
+                    shares_lost.append(row["lgd"])
             summary = self.summarise_group(rows)
-            summary["avg_pd"] = np.mean([r["pd"] for r in rows]) if rows else 0
-            summary["avg_lgd"] = np.mean([r["lgd"] for r in rows]) if rows else 0
-            summary["pct_of_portfolio"] = (
-                summary["outstanding"] / total_outstanding if total_outstanding > 0 else 0
-            )
+            summary["avg_pd"] = np.mean(chances) if rows else 0
+            summary["avg_lgd"] = np.mean(shares_lost) if rows else 0
             stage_summary[f"Stage {stage}"] = summary
         return stage_summary
 
-    def top_10_concentration(self, loan_results: list, total_outstanding: float) -> float:
-        """Share of all lending held by the ten largest loans."""
-        balances = sorted([r["outstanding"] for r in loan_results], reverse=True)
-        return sum(balances[:10]) / total_outstanding if total_outstanding > 0 else 0
-
     def run_scenario(self, scenario: MacroScenario) -> dict:
-        """Run one scenario over the active loans and summarise the losses."""
+        """Run one situation over every loan and add up the losses."""
         loan_results = []
-        for loan in self.active:
+        for loan in self.loans:
             loan_results.append(self.stress_one_loan(loan, scenario))
-        total_outstanding = sum(loan.outstanding for loan in self.active)
-        total_ecl = sum(r["ecl"] for r in loan_results)
+        total = self.summarise_group(loan_results)
+        total_outstanding, total_ecl = total["outstanding"], total["ecl"]
 
         portfolio_metrics = {
             "scenario": scenario.name,
@@ -406,7 +377,6 @@ class StressTestEngine:
             "total_outstanding": total_outstanding,
             "total_ecl": total_ecl,
             "aggregate_provision_rate": total_ecl / total_outstanding if total_outstanding > 0 else 0,
-            "top_10_concentration": self.top_10_concentration(loan_results, total_outstanding),
             "macro_params": {
                 "gdp_growth": scenario.gdp_growth,
                 "inflation": scenario.inflation,
@@ -419,15 +389,12 @@ class StressTestEngine:
 
         return {
             "portfolio": portfolio_metrics,
-            "stages": self.summarise_stages(loan_results, total_outstanding),
-            "products": self.summarise_by(loan_results, "product"),
-            "branches": self.summarise_by(loan_results, "branch"),
-            "sectors": self.summarise_by(loan_results, "sector"),
-            "loan_detail": loan_results,
+            "stages": self.summarise_stages(loan_results),
+            "sectors": self.summarise_sectors(loan_results),
         }
 
     def run_all_scenarios(self) -> dict:
-        """Run all three scenarios and compute probability-weighted ECL."""
+        """Run the three situations and average them by how likely I think they are."""
         all_results = {}
         weighted_ecl = 0
 
@@ -439,19 +406,9 @@ class StressTestEngine:
         base_outstanding = all_results["base"]["portfolio"]["total_outstanding"]
         weighted_rate = weighted_ecl / base_outstanding if base_outstanding > 0 else 0
 
-        components = {}
-        for key, scenario in SCENARIOS.items():
-            scenario_ecl = all_results[key]["portfolio"]["total_ecl"]
-            components[key] = {
-                "ecl": scenario_ecl,
-                "weight": scenario.probability,
-                "contribution": scenario_ecl * scenario.probability,
-            }
-
         all_results["weighted_ecl"] = {
             "total_ecl": weighted_ecl,
             "provision_rate": weighted_rate,
-            "components": components,
         }
 
         return all_results

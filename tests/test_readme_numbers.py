@@ -28,14 +28,18 @@ def test_readme():
     assert past_end["median_days_late"] == 8  # "eight days late or less"
     phrases += [
         f"KES {RESULTS['scenarios']['severe']['capital_shortfall_to_minimum_kes'] / 1e6:.1f} million short",
-        f"set aside KES {RESULTS['probability_weighted']['total_ecl_kes'] / 1e6:.1f} million",
+        f"KES {RESULTS['probability_weighted']['total_ecl_kes'] / 1e6:.1f} million, or "
+        f"{RESULTS['set_aside_if_past_end_counts_as_late_kes'] / 1e6:.1f} million if the loan dates",
         f"{past_end['count']} of the 2,000 loans",
         f"only {past_end['share_of_lending']:.0%} of the money",
         f"falls from {what_if('As built')['adverse']:.1%} to {late['adverse']:.1%}",
-        f"rises from 6.7% to {what_if('Chance of default is half as high')['severe']:.1%}",
-        f"{what_if('Chance of default is twice as high')['adverse']:.1%} in the bad year",
+        f"rises from {what_if('As built')['severe']:.1%} to {what_if('Chance of default is half as high')['severe']:.1%}",
+        f"only {what_if('Chance of default is twice as high')['adverse']:.1%} is left in the bad year",
     ]
     assert_says("README.md", phrases)
+    # The README says halving either one gives the same 10.8%
+    halved = [what_if("Chance of default is half as high")["severe"], what_if("Half as much is lost on each default")["severe"]]
+    assert f"{halved[0]:.1%}" == f"{halved[1]:.1%}"
 
 
 def test_technical_notes():

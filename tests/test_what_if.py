@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 
 from stress_test_engine import REPORT_DATE, SCENARIOS, Loan, StressTestEngine
-from what_if import MemberDebtEngine, WorseningEngine, count_past_end_date_as_late
+from what_if import MemberDebtEngine, SteadyUnsecuredEngine, WorseningEngine, count_past_end_date_as_late
 
 
 @pytest.fixture
@@ -52,3 +52,14 @@ def test_worsening_moves_a_tenth_of_the_chance(loan):
 def test_factors_scale_the_loss(loan):
     half = loss(StressTestEngine([loan], pd_factor=0.5))
     assert half == pytest.approx(loss(StressTestEngine([loan])) / 2, rel=1e-3)
+
+
+def test_half_the_share_lost_is_half_even_at_the_cap(loan):
+    # With no collateral, the share lost in the very bad year is at its 95% cap
+    severe = SCENARIOS["severe"]
+    assert StressTestEngine([loan]).stress_one_loan(loan, severe)["lgd"] == 0.95
+    assert StressTestEngine([loan], lgd_factor=0.5).stress_one_loan(loan, severe)["lgd"] == 0.475
+
+
+def test_steady_unsecured_loans_keep_the_starting_share(loan):
+    assert SteadyUnsecuredEngine([loan]).stress_one_loan(loan, SCENARIOS["severe"])["lgd"] == 0.65

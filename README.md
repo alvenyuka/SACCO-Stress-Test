@@ -2,7 +2,7 @@
 
 A SACCO lends its members' savings to other members. If a drought hits and many stop paying, everyone who saved is exposed. I built a stress test in Python that works out the loss and how much of the SACCO's own money (its capital) would be left.
 
-On an invented book of 2,000 loans, **it copes with a bad year but not a very bad one**. Then I checked the loan dates, and even the bad year stopped being safe.
+On an invented book of 2,000 loans, **it copes with a bad year but not a very bad one**. Then I checked the loan dates, and the bad year's pass came down to almost exactly the minimum.
 
 [![tests](https://github.com/alvenyuka/SACCO-Stress-Test/actions/workflows/ci.yml/badge.svg)](https://github.com/alvenyuka/SACCO-Stress-Test/actions/workflows/ci.yml)
 
@@ -16,26 +16,26 @@ On an invented book of 2,000 loans, **it copes with a bad year but not a very ba
 | Bad year | 8,081,952 | 3.49% | 11.5% |
 | Very bad year | 19,270,186 | 8.31% | 6.7% |
 
-- **A very bad year breaks it.** Capital starts at 15% of loans and I test against a 10% minimum. It ends KES 7.7 million short.
-- **The amount to set aside today** is an average of the three, with more weight on the likelier ones. The SACCO should set aside KES 5.4 million.
+- **A very bad year breaks it.** I assume capital starts at 15% of loans, and I set the 10% minimum myself. It ends KES 7.7 million short.
+- **The amount to set aside today** is an average of the three, with more weight on the likelier ones. My simplified estimate is KES 5.4 million, or 8.1 million if the loan dates below are right.
 
 ## The records that changed the answer
 
 Before trusting the result, I inspected the loan book. 649 of the 2,000 loans had passed their end date and still owed money, yet half of them were recorded as eight days late or less.
 
-They hold only 3% of the money, so they are easy to miss. But if they count as late from their end date, capital in the bad year falls from 11.5% to 9.9%, just under the minimum. **A pass became a fail because of dates, not the economy.**
+They hold only 3% of the money, so they are easy to miss. But if they count as late from their end date, capital in the bad year falls from 11.5% to 9.9%. **The cushion is gone.** It lands right at the 10% minimum, so I would not call it a clear pass or a clear fail.
 
-I invented these loans, so the fault is in my own generator. In a real SACCO, I would check end dates against days late before running any stress test.
+I invented these loans, so the fault is in my own generator. In a real SACCO, some of these loans may have been given more time, which would explain the gap. I would ask before running any stress test.
 
 ## Which assumption matters most?
 
 I set the assumptions by hand, so I changed them one at a time.
 
-![Chart of capital left in the bad and very bad year when one assumption changes. Doubling the chance of default does the most damage, leaving 8.1% in the bad year and less than nothing in the very bad year](figures/what_if.png)
+![Chart of capital left in the bad and very bad year when one assumption changes. Doubling the chance of default does the most damage, leaving 8.1% in the bad year and less than nothing in the very bad year. Halving it, or halving the share lost, keeps the very bad year above the minimum](figures/what_if.png)
 
-Of the changes I tested, the chance of default does the most. If I halve it, capital in the very bad year rises from 6.7% to 10.8% and the SACCO passes. If I double it, only 8.1% in the bad year is left, and nothing in the very bad one.
+The two that matter most are how many members stop paying and how much is lost when they do. If I halve either one, capital in the very bad year rises from 6.7% to 10.8% and the SACCO passes. If I double the chance of default, only 8.1% is left in the bad year, and nothing in the very bad one.
 
-**What I would tell a board:** clean the loan dates and measure your own default rate before trusting a result like this. Either one can turn a pass into a fail.
+**What I would tell a board:** check the loan dates, then measure how often your own members default and how much you recover. My guesses for those decide the answer.
 
 ## How it works
 
@@ -54,7 +54,8 @@ A worse economy raises the first two. The losses are added up and taken off the 
 - The loans are invented and the chances of default are my guesses. This shows how the test works, not the health of any SACCO.
 - A healthy loan stays in the healthy group even in a very bad year. If one in ten got worse, capital would drop to 4.8%.
 - The minimum is a simple check against total loans, not the full legal calculation.
-- I assume nothing has been set aside for losses yet.
+- I count only losses. The interest the SACCO earns in the year, its running costs and anything already set aside are left out.
+- The amount to set aside covers one year. The accounting rule asks for losses over the whole life of a loan once it is late, so the real figure would be higher.
 
 ## How to run it
 

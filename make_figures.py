@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from stress_test_engine import EQUITY_SHARE, MIN_CAPITAL_RATIO, SCENARIOS, PortfolioGenerator, StressTestEngine  # noqa: E402
-from what_if import run_what_ifs  # noqa: E402
+from what_if import count_past_end_date_as_late, run_what_ifs  # noqa: E402
 
 SEED, N_LOANS = 42, 2000
 ORDER = ["base", "adverse", "severe"]
@@ -36,19 +36,12 @@ def build_results():
             "capital_ratio_after_losses": equity_after / outstanding,
             "capital_shortfall_to_minimum_kes": round(max(0.0, MIN_CAPITAL_RATIO * outstanding - equity_after), 2),
         }
-    sectors = {name: {"ecl_kes": round(v["ecl"], 2), "provision_rate": v["provision_rate"]}
-               for name, v in results["adverse"]["sectors"].items()}
     weighted = results["weighted_ecl"]
-
-    # Highest loss rate first
-    sector_order = []
-    for name in sectors:
-        sector_order.append((-sectors[name]["provision_rate"], name))
-    sector_order.sort()
     adverse_by_sector = {}
-    for neg_provision_rate, name in sector_order:
-        adverse_by_sector[name] = sectors[name]
+    for name, sector in results["adverse"]["sectors"].items():
+        adverse_by_sector[name] = {"ecl_kes": round(sector["ecl"], 2), "provision_rate": sector["provision_rate"]}
 
+    corrected = StressTestEngine(count_past_end_date_as_late(portfolio)).run_all_scenarios()
     past_end = []
     days_late = []
     for loan in portfolio:
@@ -69,14 +62,20 @@ def build_results():
         "adverse_by_sector": adverse_by_sector,
         "loans_past_end_date": {"count": len(past_end), "share_of_lending": sum(past_end) / outstanding,
                                 "median_days_late": statistics.median(days_late)},
+        "set_aside_if_past_end_counts_as_late_kes": round(corrected["weighted_ecl"]["total_ecl"], 2),
         "what_if": run_what_ifs(portfolio),
     }
 
 
 def draw_situations(res, path):
-    names = [res["scenarios"][key]["name"] for key in ORDER]
-    losses = [res["scenarios"][key]["total_ecl_kes"] / 1e6 for key in ORDER]
-    capital = [res["scenarios"][key]["capital_ratio_after_losses"] * 100 for key in ORDER]
+    names = []
+    losses = []
+    capital = []
+    for key in ORDER:
+        situation = res["scenarios"][key]
+        names.append(situation["name"])
+        losses.append(situation["total_ecl_kes"] / 1e6)
+        capital.append(situation["capital_ratio_after_losses"] * 100)
     colors = ["#9dbdd3", "#5b8db0", "#b3541e"]
     figure, (left, right) = plt.subplots(1, 2, figsize=(10, 3.8))
     left.bar(names, losses, color=colors)

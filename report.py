@@ -78,7 +78,10 @@ def write_summary(sheet, results):
     row = add_title(sheet, row, "What each situation assumes")
     rows = []
     for label, key in INPUTS:
-        rows.append([label] + [results[name]["portfolio"]["macro_params"][key] for name in SCENARIOS])
+        values = [label]
+        for name in SCENARIOS:
+            values.append(results[name]["portfolio"]["macro_params"][key])
+        rows.append(values)
     write_table(sheet, row, ["Input"] + [scenario.name for scenario in SCENARIOS.values()], rows,
                 [TEXT, DECIMAL, DECIMAL, DECIMAL])
     set_widths(sheet, 32, 20, "BCDE")

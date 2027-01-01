@@ -24,7 +24,7 @@ A SACCO lends its members' savings to other members. I work out how much it coul
 money (its capital) would be left. The 2,000 loans are invented, and so are the three situations.
 
 **Result:** capital ends at 11.5% of loans in a bad year and 6.7% in a very bad one, against a 10% minimum. But a problem with the loan
-dates takes the bad year down to 9.9%.
+dates takes the bad year down to 9.9%, right at the minimum.
 
 ## 1. Inspect the loan book
 """)
@@ -77,7 +77,7 @@ md("""
 Two problems:
 
 - **The same member number has different names and counties.** Neither can be trusted, so I drop both and work loan by loan.
-- **649 loans should already be fully repaid, but the records say they are only a few days late.** Both cannot be right.
+- **649 loans should already be fully repaid, yet half of them are recorded as eight days late or less.** Either the days late are wrong, or some members were given more time.
 
 ## 2. Clean it
 
@@ -139,7 +139,7 @@ for key, scenario in SCENARIOS.items():
 pd.DataFrame(rows).set_index("Situation")
 """)
 md("""
-I assume capital starts at 15% of loans and test against a 10% minimum. **The SACCO passes the bad year and fails the very bad one.**
+I assume capital starts at 15% of loans and test against a 10% minimum, a level I chose myself. **The SACCO passes the bad year and fails the very bad one.**
 
 IFRS 9 asks for one figure to set aside, so I average the three by how likely I think they are: 60%, 30% and 10%.
 """)
@@ -166,12 +166,12 @@ print("Capital left, %")
 pd.DataFrame(rows).set_index("Situation")
 """)
 md("""
-**The bad year goes from a pass to a narrow fail.** These loans hold only 3% of the money, but a loan that far past its end date is far more likely to be
-lost.
+**The bad year loses its cushion and lands right at the minimum.** These loans hold only 3% of the money, but I treat a loan more than 90 days late as far more
+likely to be lost.
 
 ## 6. Change one assumption at a time
 
-My chances of default are guesses. So I change one assumption, keep the rest, and see whether the answer holds.
+My numbers are guesses. So I change one assumption, keep the rest, and see whether the answer holds.
 """)
 code("""
 changes = pd.DataFrame(run_what_ifs(loans)).set_index("change") * 100
@@ -188,20 +188,22 @@ ax.spines[["top", "right"]].set_visible(False)
 plt.show()
 """)
 md("""
-Of these changes, the chance of default does the most. Halve it and the SACCO survives even the very bad year. Double it and it fails the bad year too.
+The chance of default and the share lost matter most. Halve either one and the SACCO passes even the very bad year. Double either one and it
+fails the bad year too.
 
-The drought matters as well, but only because I gave farm output a large weight in the severity score.
+The drought matters as well, but mostly because I gave farm output a large weight in the severity score.
 
 ## 7. What I would tell the board
 
 - On these records, the SACCO copes with a bad year but not a very bad one.
-- Fix the loan dates first. They turn the bad year from a pass into a fail.
-- Then measure your own default rate from past loans. Doubling my guess leaves no capital at all in the very bad year.
+- Check the loan dates first. They use up the bad year's cushion.
+- Then measure from past loans how often members default and how much you recover. Doubling my guess for defaults leaves no capital at all in the very bad year.
 
 **Limits**
 
 - The loans are invented and the assumptions are mine, so this shows how the test works, not the health of any SACCO.
 - Healthy loans stay healthy in the main result. If one in ten got worse, capital in the very bad year would fall to 4.8%.
+- Interest income and running costs are left out.
 - There is no history here to check the predicted losses against.
 """)
 code("""

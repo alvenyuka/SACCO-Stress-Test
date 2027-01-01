@@ -6,7 +6,7 @@ The method and every assumption. The findings are in the [README](../README.md).
 
 - **Probability of default (PD):** the chance a member stops paying.
 - **Loss given default (LGD):** the share of the balance lost if they do.
-- **Expected credit loss (ECL):** PD × LGD × amount still owed. IFRS 9, the accounting rule for loans, asks lenders to set this aside.
+- **Expected credit loss (ECL):** PD × LGD × amount still owed. IFRS 9, the accounting rule for loans, asks lenders to set money aside for this.
 - **Stage:** IFRS 9 sorts loans into three groups. Here stage 1 is up to 30 days late, stage 2 is 31 to 90 days late or restructured, and stage 3 is more than 90 days late.
 
 ## The loan book
@@ -15,7 +15,7 @@ The method and every assumption. The findings are in the [README](../README.md).
 
 ## Assumptions
 
-All of these are mine. None comes from SACCO records, the Central Bank of Kenya or SASRA.
+All of these are mine, and so are the interest rates, loan terms, incomes and average days late in the generator. None comes from SACCO records, the Central Bank of Kenya or SASRA. The 10% minimum is also my own test level.
 
 **Chance of default (PD)**
 
@@ -27,7 +27,9 @@ All of these are mine. None comes from SACCO records, the Central Bank of Kenya 
 | Business | 1.5% | 6.0% | 45% |
 | Asset finance | 1.0% | 4.0% | 35% |
 
-It is then multiplied by:
+These are chances over the next year. A stage 3 loan is already more than 90 days late, which many lenders count as default, so here the figure means the chance that it is not brought back on track.
+
+The chance is then multiplied by:
 
 - 1 + 0.08 × the severity score below
 - 1.3 if the loan is more than half of the member's yearly income, or 1.1 if more than 30%
@@ -36,7 +38,7 @@ It is then multiplied by:
 
 It is capped at 99%.
 
-**Share lost (LGD):** 65% with little or no collateral, 45% if collateral covers 30% to 80% of the balance, 25% above that. It is multiplied by 1 + 0.03 × severity and capped at 95%.
+**Share lost (LGD):** 65% with little or no collateral, 45% if collateral covers 30% to 80% of the balance, 25% above that. It is multiplied by 1 + 0.03 × severity and capped at 95%. I raise it for loans without collateral too, on the view that they are harder to collect in a bad economy. The table below shows the result without that.
 
 **The three situations**
 
@@ -63,7 +65,9 @@ Capital left, as a share of loans. The minimum is 10%.
 | Loans past their end date count as late | 9.9% | 4.9% |
 | Chance of default is half as high | 13.2% | 10.8% |
 | Chance of default is twice as high | 8.1% | -1.4% |
-| Half as much is lost on each default | 13.2% | 9.9% |
+| Half as much is lost on each default | 13.3% | 10.8% |
+| Twice as much is lost on each default | 9.5% | 4.7% |
+| Unsecured loans lose the same share every year | 11.8% | 7.2% |
 | One in ten healthy loans gets worse | 10.7% | 4.8% |
 | Each member's debts are added together | 11.2% | 6.0% |
 | Starting capital is 12% | 8.5% | 3.7% |
@@ -71,13 +75,14 @@ Capital left, as a share of loans. The minimum is 10%.
 | No drought | 13.0% | 10.7% |
 
 - **Loans past their end date:** days late become at least the days since the loan should have ended.
+- **Half or twice as much is lost:** the change is applied after the 95% cap, and the result is capped again. That is why doubling the share lost does less than doubling the chance of default.
 - **One in ten healthy loans gets worse:** a tenth of each stage 1 loan carries the stage 2 chance of default.
 - **Each member's debts are added together:** income is compared with everything the member owes. Income is the average across that member's loans, because the invented records disagree.
-- **No drought:** farm output does not fall, and everything else stays the same. Farm output adds 24 of the 57 severity points, so this result comes straight from the weight I gave it.
+- **No drought:** farm output does not fall, and everything else stays the same. Farm output adds 24 of the 57 severity points, so this result comes mostly from the weight I gave it, plus the extra effect a poor harvest has on farming loans.
 
 ## Problems I found in the loan book
 
-- **649 loans have passed their end date and still owe money.** My generator never lets a balance fall below 5% of the loan, and it sets days late without looking at the end date. I left it in, and show the effect.
+- **649 loans have passed their end date and still owe money.** With them counted as late, the bad year ends 0.1 points under the minimum. I repeated that with 30 different invented books, and it fell below 10% in 22 and stayed above in 8, so it is a close call and not a firm result. My generator never lets a balance fall below 5% of the loan, and it sets days late without looking at the end date. I left it in, and show the effect.
 - **One member number can have several names, counties and incomes.** The generator draws them again for every loan. The main result works loan by loan, so names and counties do not affect it.
 - **16 loans owe more than was borrowed.** Noise in the generator does this. It could be unpaid interest in a real book.
 
@@ -88,5 +93,5 @@ In the bad year, farming loans have the highest loss rate (4.52%), followed by e
 ## Other limits
 
 - A real IFRS 9 calculation separates losses over 12 months from losses over the life of the loan, and discounts them. This one does neither.
-- Loans already in default or written off would be left out. The invented book has none.
+- Interest income, running costs and existing provisions are left out.
 - There is no history here, so I cannot test whether the predicted losses would have been right.
