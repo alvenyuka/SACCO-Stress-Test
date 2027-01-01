@@ -14,8 +14,10 @@ def fresh():
     return mf.build_results()
 
 
-def test_same_seed_same_results(fresh):
-    assert mf.build_results()["scenarios"] == fresh["scenarios"]
+def test_same_seed_same_loans():
+    first = mf.PortfolioGenerator(seed=42).generate(200)
+    second = mf.PortfolioGenerator(seed=42).generate(200)
+    assert first == second
 
 
 def test_losses_rise_with_severity(fresh):

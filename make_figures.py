@@ -75,6 +75,7 @@ def build_results():
         "loans_past_end_date": {"count": len(past_end), "share_of_lending": sum(past_end) / outstanding,
                                 "median_days_late": statistics.median(days_late)},
         "set_aside_if_past_end_counts_as_late_kes": round(corrected["weighted_ecl"]["total_ecl"], 2),
+        "other_books": {"count": OTHER_BOOKS, "bad_year_below_minimum": count_books_below_minimum()},
         "what_if": run_what_ifs(portfolio),
     }
 
@@ -133,7 +134,6 @@ def draw_what_ifs(rows, path):
 
 if __name__ == "__main__":
     res = build_results()
-    res["other_books"] = {"count": OTHER_BOOKS, "bad_year_below_minimum": count_books_below_minimum()}
     os.makedirs("outputs", exist_ok=True)
     os.makedirs("figures", exist_ok=True)
     with open("outputs/results.json", "w", encoding="utf-8") as f:

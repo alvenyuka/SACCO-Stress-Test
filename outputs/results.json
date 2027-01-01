@@ -82,6 +82,10 @@
     "median_days_late": 8
   },
   "set_aside_if_past_end_counts_as_late_kes": 8050570.18,
+  "other_books": {
+    "count": 30,
+    "bad_year_below_minimum": 22
+  },
   "what_if": [
     {
       "change": "As built",
@@ -143,9 +147,5 @@
       "adverse": 0.12992983662454868,
       "severe": 0.10731541536939435
     }
-  ],
-  "other_books": {
-    "count": 30,
-    "bad_year_below_minimum": 22
-  }
+  ]
 }
