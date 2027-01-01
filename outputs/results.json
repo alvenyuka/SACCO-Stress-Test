@@ -109,7 +109,7 @@
       "severe": 0.10844519178641684
     },
     {
-      "change": "Twice as much is lost on each default",
+      "change": "Share lost is doubled, up to 95%",
       "adverse": 0.09546946016362115,
       "severe": 0.04694831110557149
     },
@@ -143,5 +143,9 @@
       "adverse": 0.12992983662454868,
       "severe": 0.10731541536939435
     }
-  ]
+  ],
+  "other_books": {
+    "count": 30,
+    "bad_year_below_minimum": 22
+  }
 }

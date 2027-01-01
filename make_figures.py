@@ -12,10 +12,22 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from stress_test_engine import EQUITY_SHARE, MIN_CAPITAL_RATIO, SCENARIOS, PortfolioGenerator, StressTestEngine  # noqa: E402
-from what_if import count_past_end_date_as_late, run_what_ifs  # noqa: E402
+from what_if import capital_left, count_past_end_date_as_late, run_what_ifs  # noqa: E402
 
 SEED, N_LOANS = 42, 2000
+OTHER_BOOKS = 30  # seeds 0 to 29
 ORDER = ["base", "adverse", "severe"]
+
+
+def count_books_below_minimum():
+    """Repeat the loan-date check on other invented books. How many end the bad year under the minimum?"""
+    below = 0
+    for seed in range(OTHER_BOOKS):
+        book = PortfolioGenerator(seed=seed).generate(n_loans=N_LOANS)
+        engine = StressTestEngine(count_past_end_date_as_late(book))
+        if capital_left(engine, SCENARIOS["adverse"]) < MIN_CAPITAL_RATIO:
+            below += 1
+    return below
 
 
 def build_results():
@@ -121,6 +133,7 @@ def draw_what_ifs(rows, path):
 
 if __name__ == "__main__":
     res = build_results()
+    res["other_books"] = {"count": OTHER_BOOKS, "bad_year_below_minimum": count_books_below_minimum()}
     os.makedirs("outputs", exist_ok=True)
     os.makedirs("figures", exist_ok=True)
     with open("outputs/results.json", "w", encoding="utf-8") as f:

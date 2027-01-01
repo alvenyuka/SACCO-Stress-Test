@@ -72,7 +72,7 @@ def run_what_ifs(loans):
         ("Chance of default is half as high", StressTestEngine(loans, pd_factor=0.5), EQUITY_SHARE),
         ("Chance of default is twice as high", StressTestEngine(loans, pd_factor=2), EQUITY_SHARE),
         ("Half as much is lost on each default", StressTestEngine(loans, lgd_factor=0.5), EQUITY_SHARE),
-        ("Twice as much is lost on each default", StressTestEngine(loans, lgd_factor=2), EQUITY_SHARE),
+        ("Share lost is doubled, up to 95%", StressTestEngine(loans, lgd_factor=2), EQUITY_SHARE),
         ("Unsecured loans lose the same share every year", SteadyUnsecuredEngine(loans), EQUITY_SHARE),
         ("One in ten healthy loans gets worse", WorseningEngine(loans), EQUITY_SHARE),
         ("Each member's debts are added together", MemberDebtEngine(loans), EQUITY_SHARE),

@@ -188,8 +188,8 @@ ax.spines[["top", "right"]].set_visible(False)
 plt.show()
 """)
 md("""
-The chance of default and the share lost matter most. Halve either one and the SACCO passes even the very bad year. Double either one and it
-fails the bad year too.
+The chance of default and the share lost matter most. Halve either one and the SACCO passes even the very bad year. Double either one (the share lost can't go
+above 95%) and it fails the bad year too.
 
 The drought matters as well, but mostly because I gave farm output a large weight in the severity score.
 

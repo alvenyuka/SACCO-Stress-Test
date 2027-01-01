@@ -35,6 +35,8 @@ I set the assumptions by hand, so I changed them one at a time.
 
 The two that matter most are how many members stop paying and how much is lost when they do. If I halve either one, capital in the very bad year rises from 6.7% to 10.8% and the SACCO passes. If I double the chance of default, only 8.1% is left in the bad year, and nothing in the very bad one.
 
+Taking out the drought also lifts the very bad year to 10.7%, mostly because of the weight I gave farm output.
+
 **What I would tell a board:** check the loan dates, then measure how often your own members default and how much you recover. My guesses for those decide the answer.
 
 ## How it works

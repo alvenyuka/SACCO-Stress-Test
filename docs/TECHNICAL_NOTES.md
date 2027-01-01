@@ -66,7 +66,7 @@ Capital left, as a share of loans. The minimum is 10%.
 | Chance of default is half as high | 13.2% | 10.8% |
 | Chance of default is twice as high | 8.1% | -1.4% |
 | Half as much is lost on each default | 13.3% | 10.8% |
-| Twice as much is lost on each default | 9.5% | 4.7% |
+| Share lost is doubled, up to 95% | 9.5% | 4.7% |
 | Unsecured loans lose the same share every year | 11.8% | 7.2% |
 | One in ten healthy loans gets worse | 10.7% | 4.8% |
 | Each member's debts are added together | 11.2% | 6.0% |
@@ -75,14 +75,14 @@ Capital left, as a share of loans. The minimum is 10%.
 | No drought | 13.0% | 10.7% |
 
 - **Loans past their end date:** days late become at least the days since the loan should have ended.
-- **Half or twice as much is lost:** the change is applied after the 95% cap, and the result is capped again. That is why doubling the share lost does less than doubling the chance of default.
+- **Share lost, halved or doubled:** the change is applied after the 95% cap, and the result is capped again. That is why doubling the share lost does less than doubling the chance of default.
 - **One in ten healthy loans gets worse:** a tenth of each stage 1 loan carries the stage 2 chance of default.
 - **Each member's debts are added together:** income is compared with everything the member owes. Income is the average across that member's loans, because the invented records disagree.
 - **No drought:** farm output does not fall, and everything else stays the same. Farm output adds 24 of the 57 severity points, so this result comes mostly from the weight I gave it, plus the extra effect a poor harvest has on farming loans.
 
 ## Problems I found in the loan book
 
-- **649 loans have passed their end date and still owe money.** With them counted as late, the bad year ends 0.1 points under the minimum. I repeated that with 30 different invented books, and it fell below 10% in 22 and stayed above in 8, so it is a close call and not a firm result. My generator never lets a balance fall below 5% of the loan, and it sets days late without looking at the end date. I left it in, and show the effect.
+- **649 loans have passed their end date and still owe money.** With them counted as late, the bad year ends 0.1 points under the minimum. I repeated that with 30 other invented books (seeds 0 to 29), and it fell below 10% in 22 and stayed above in 8, so it is a close call and not a firm result. My generator never lets a balance fall below 5% of the loan, and it sets days late without looking at the end date. I left it in, and show the effect.
 - **One member number can have several names, counties and incomes.** The generator draws them again for every loan. The main result works loan by loan, so names and counties do not affect it.
 - **16 loans owe more than was borrowed.** Noise in the generator does this. It could be unpaid interest in a real book.
 

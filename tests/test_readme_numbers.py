@@ -35,6 +35,7 @@ def test_readme():
         f"falls from {what_if('As built')['adverse']:.1%} to {late['adverse']:.1%}",
         f"rises from {what_if('As built')['severe']:.1%} to {what_if('Chance of default is half as high')['severe']:.1%}",
         f"only {what_if('Chance of default is twice as high')['adverse']:.1%} is left in the bad year",
+        f"lifts the very bad year to {what_if('No drought')['severe']:.1%}",
     ]
     assert_says("README.md", phrases)
     # The README says halving either one gives the same 10.8%
@@ -46,6 +47,10 @@ def test_technical_notes():
     phrases = []
     for row in RESULTS["what_if"]:
         phrases.append(f"| {row['change']} | {row['adverse']:.1%} | {row['severe']:.1%} |")
+    books = RESULTS["other_books"]
+    below = books["bad_year_below_minimum"]
+    phrases.append(f"with {books['count']} other invented books (seeds 0 to 29), and it fell below 10% in {below} and "
+                   f"stayed above in {books['count'] - below}")
     for name in ["Agriculture", "Education"]:
         phrases.append(f"{RESULTS['adverse_by_sector'][name]['provision_rate']:.2%}")
     assert_says("docs/TECHNICAL_NOTES.md", phrases)
