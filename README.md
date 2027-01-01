@@ -23,7 +23,7 @@ On an invented book of 2,000 loans, **it copes with a bad year but not a very ba
 
 Before trusting the result, I inspected the loan book. 649 of the 2,000 loans had passed their end date and still owed money, yet half of them were recorded as eight days late or less.
 
-They hold only 3% of the money, so they are easy to miss. But if they count as late from their end date, capital in the bad year falls from 11.5% to 9.9%. **The cushion is gone.** It lands right at the 10% minimum, so I would not call it a clear pass or a clear fail.
+They hold only 3% of the money, so they are easy to miss. But if they count as late from their end date, capital in the bad year falls from 11.5% to 9.9%. **The cushion is gone.** It lands right at the 10% minimum, so I would not call it a clear pass or a clear fail. I repeated this with 30 other invented loan books, and 22 fell below the minimum.
 
 I invented these loans, so the fault is in my own generator. In a real SACCO, some of these loans may have been given more time, which would explain the gap. I would ask before running any stress test.
 
@@ -33,7 +33,7 @@ I set the assumptions by hand, so I changed them one at a time.
 
 ![Chart of capital left in the bad and very bad year when one assumption changes. Doubling the chance of default does the most damage, leaving 8.1% in the bad year and less than nothing in the very bad year. Halving it, or halving the share lost, keeps the very bad year above the minimum](figures/what_if.png)
 
-The two that matter most are how many members stop paying and how much is lost when they do. If I halve either one, capital in the very bad year rises from 6.7% to 10.8% and the SACCO passes. If I double the chance of default, only 8.1% is left in the bad year, and nothing in the very bad one.
+Of the assumptions about losses, the two that matter most are how many members stop paying and how much is lost when they do. If I halve either one, capital in the very bad year rises from 6.7% to 10.8% and the SACCO passes. If I double the chance of default, only 8.1% is left in the bad year, and nothing in the very bad one.
 
 Taking out the drought also lifts the very bad year to 10.7%, mostly because of the weight I gave farm output.
 
@@ -43,7 +43,15 @@ Taking out the drought also lifts the very bad year to 10.7%, mostly because of 
 
 For each loan: **chance the member stops paying × share lost if they do × amount still owed.**
 
-A worse economy raises the first two. The losses are added up and taken off the capital. The [notebook](https://nbviewer.org/github/alvenyuka/SACCO-Stress-Test/blob/main/SACCO_Stress_Test.ipynb) goes through it step by step, and the [Excel report](outputs/sacco_stress_test_report.xlsx) has the tables.
+1. **Sort the loans by how late they are.** Up to 30 days is healthy, 31 to 90 is a warning, and more than 90 is serious. On the records as they stand, 1,866 of the 2,000 are healthy.
+2. **Give each loan a chance of default.** I set these by hand for each loan type. They run from 1.0% for a healthy asset loan to 60% for an emergency loan that is seriously late. Owing a lot compared with income raises it.
+3. **Set the share lost.** It is 25% when there is plenty to sell (collateral), 45% when there is some, and 65% when there is little or nothing.
+4. **Score the economy.** Growth, prices, interest rates, jobs, the shilling and farm output give one severity score: 2.4 in a normal year, 27.1 in a bad one and 57.0 in a very bad one. A higher score raises both the chance of default and the share lost. Farming loans are hit harder when the harvest fails, and trade and transport loans when the shilling falls sharply.
+5. **Add up the losses** and take them off the capital.
+
+Here is one loan in a normal year. The member owes KES 82,200 and has good collateral, so the expected loss is 1.43% × 26.8% × 82,200 = **KES 315**.
+
+The [notebook](https://nbviewer.org/github/alvenyuka/SACCO-Stress-Test/blob/main/SACCO_Stress_Test.ipynb) goes through it step by step, and the [Excel report](outputs/sacco_stress_test_report.xlsx) has the tables.
 
 ## Choices I made
 

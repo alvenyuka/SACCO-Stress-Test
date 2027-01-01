@@ -26,7 +26,9 @@ def test_readme():
     late = what_if("Loans past their end date count as late")
     past_end = RESULTS["loans_past_end_date"]
     assert past_end["median_days_late"] == 8  # "eight days late or less"
+    books = RESULTS["other_books"]
     phrases += [
+        f"{books['count']} other invented loan books, and {books['bad_year_below_minimum']} fell below the minimum",
         f"KES {RESULTS['scenarios']['severe']['capital_shortfall_to_minimum_kes'] / 1e6:.1f} million short",
         f"KES {RESULTS['probability_weighted']['total_ecl_kes'] / 1e6:.1f} million, or "
         f"{RESULTS['set_aside_if_past_end_counts_as_late_kes'] / 1e6:.1f} million if the loan dates",
@@ -54,3 +56,27 @@ def test_technical_notes():
     for name in ["Agriculture", "Education"]:
         phrases.append(f"{RESULTS['adverse_by_sector'][name]['provision_rate']:.2%}")
     assert_says("docs/TECHNICAL_NOTES.md", phrases)
+
+
+def notebook_output():
+    cells = json.loads((ROOT / "SACCO_Stress_Test.ipynb").read_text(encoding="utf-8"))["cells"]
+    pieces = []
+    for cell in cells:
+        for output in cell.get("outputs", []):
+            pieces.append("".join(output.get("text", [])))
+            pieces.append("".join(output.get("data", {}).get("text/plain", [])))
+    return " ".join("\n".join(pieces).split())
+
+
+def test_readme_method():
+    severity = []
+    for name in ("base", "adverse", "severe"):
+        severity.append(f"{RESULTS['scenarios'][name]['severity_score']:.1f}")
+    assert_says("README.md", [
+        f"{severity[0]} in a normal year, {severity[1]} in a bad one and {severity[2]} in a very bad one",
+        "1,866 of the 2,000 are healthy",
+        "1.43% × 26.8% × 82,200 = **KES 315**",
+    ])
+    printed = notebook_output()
+    assert "1 1866 1318" in printed
+    assert "Expected loss: 0.0143 x 0.268 x 82,200 = KES 315" in printed
