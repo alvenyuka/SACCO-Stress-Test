@@ -1,75 +1,82 @@
-# SACCO Stress Test
+# Would a savings co-operative survive a very bad year?
 
-This Python tool estimates how much a Kenyan SACCO (a savings and credit co-operative owned by its members) could lose on its loans if the economy turned bad, and whether it would have enough capital left. Capital is the SACCO's own money, its cushion against losses. The tool runs on 2,000 made-up loans.
+A SACCO lends its members' savings to other members. If a drought hits and many stop paying, everyone who saved is exposed. I built a stress test in Python that works out the loss and how much of the SACCO's own money (its capital) would be left.
+
+On an invented book of 2,000 loans, **it copes with a bad year but not a very bad one**. Then I checked the loan dates, and the bad year's pass came down to almost exactly the minimum.
 
 [![tests](https://github.com/alvenyuka/SACCO-Stress-Test/actions/workflows/ci.yml/badge.svg)](https://github.com/alvenyuka/SACCO-Stress-Test/actions/workflows/ci.yml)
 
-![Two bar charts: expected loan losses rise from the base case to the severe case, and the capital left falls below the 10% minimum in the severe case](figures/ecl_and_capital_by_scenario.png)
-
-## The problem
-
-A SACCO lends out its own members' savings. If a drought hits and many members stop paying, the loss falls on everyone who saved.
-
-Accounting rules (IFRS 9) ask lenders to set money aside for loans before they go bad. A stress test shows the board how much that is in a normal year and in a very bad one.
-
-**The loans are invented.** The results show how the tool works, not the health of any real SACCO.
+![Two bar charts. Expected losses are KES 1.8 million in a normal year, 8.1 million in a bad year and 19.3 million in a very bad year. Capital left is 14.2%, 11.5% and 6.7% of loans, against a 10% minimum](figures/ecl_and_capital_by_scenario.png)
 
 ## What I found
 
-| Situation (name in the charts) | Expected loss (KES) | Share of all loans | Capital left, as a share of loans |
+| Situation | Expected loss (KES) | Share of loans lost | Capital left |
 |---|---:|---:|---:|
-| Normal year (base) | 1,813,103 | 0.78% | 14.2% |
-| Bad year (adverse) | 8,081,952 | 3.49% | 11.5% |
-| Very bad year (severely adverse) | 19,270,186 | 8.31% | 6.7% |
+| Normal year | 1,813,103 | 0.78% | 14.2% |
+| Bad year | 8,081,952 | 3.49% | 11.5% |
+| Very bad year | 19,270,186 | 8.31% | 6.7% |
 
-**1. How bad can it get?** In the very bad year, with drought, high prices and a weak shilling together, losses are about ten times those of a normal year.
+- **A very bad year breaks it.** I assume capital starts at 15% of loans, and I set the 10% minimum myself. It ends KES 7.7 million short.
+- **The amount to set aside today** is an average of the three, with more weight on the likelier ones. My simplified estimate is KES 5.4 million, or 8.1 million if the loan dates below are right.
 
-**2. Would the SACCO still have enough capital?** Not in the very bad year. Capital drops to 6.7%, below the 10% minimum I chose to test against. It would be KES 7,676,951 short.
+## The records that changed the answer
 
-**3. How much should it set aside today?** KES 5,439,466. This averages the three situations, with more weight on the likelier ones (60%, 30% and 10%).
+Before trusting the result, I inspected the loan book. 649 of the 2,000 loans had passed their end date and still owed money, yet half of them were recorded as eight days late or less.
 
-**4. Which loans lose the most?** In shillings, education loans: KES 1,198,332 in the bad year. As a share of what was lent, farming loans: 4.52%, because I assumed a poor harvest makes farmers more likely to miss payments.
+They hold only 3% of the money, so they are easy to miss. But if they count as late from their end date, capital in the bad year falls from 11.5% to 9.9%. **The cushion is gone.** It lands right at the 10% minimum, so I would not call it a clear pass or a clear fail. I repeated this with 30 other invented loan books, and 22 fell below the minimum.
 
-![Bar chart of loss rate by sector in the bad year, with agriculture the highest at 4.52%](figures/sector_provision_adverse.png)
+I invented these loans, so the fault is in my own generator. In a real SACCO, some of these loans may have been given more time, which would explain the gap. I would ask before running any stress test.
+
+## Which assumption matters most?
+
+I set the assumptions by hand, so I changed them one at a time.
+
+![Chart of capital left in the bad and very bad year when one assumption changes. Doubling the chance of default does the most damage, leaving 8.1% in the bad year and less than nothing in the very bad year. Halving it, or halving the share lost, keeps the very bad year above the minimum](figures/what_if.png)
+
+Of the assumptions about losses, the two that matter most are how many members stop paying and how much is lost when they do. If I halve either one, capital in the very bad year rises from 6.7% to 10.8% and the SACCO passes. If I double the chance of default, only 8.1% is left in the bad year, and nothing in the very bad one.
+
+Taking out the drought also lifts the very bad year to 10.7%, mostly because of the weight I gave farm output.
+
+**What I would tell a board:** check the loan dates, then measure how often your own members default and how much you recover. My guesses for those decide the answer.
 
 ## How it works
 
-The loans are made up, so there was no messy data to clean. With a real loan book, inspecting and cleaning it would be the first and longest step.
+For each loan: **chance the member stops paying × share lost if they do × amount still owed.**
 
-For each loan, the tool multiplies three things:
+1. **Sort the loans by how late they are.** Up to 30 days is healthy, 31 to 90 is a warning, and more than 90 is serious. On the records as they stand, 1,866 of the 2,000 are healthy.
+2. **Give each loan a chance of default.** I set these by hand for each loan type. They run from 1.0% for a healthy asset loan to 60% for an emergency loan that is seriously late. Owing a lot compared with income raises it.
+3. **Set the share lost.** It is 25% when there is plenty to sell (collateral), 45% when there is some, and 65% when there is little or nothing.
+4. **Score the economy.** Growth, prices, interest rates, jobs, the shilling and farm output give one severity score: 2.4 in a normal year, 27.1 in a bad one and 57.0 in a very bad one. A higher score raises both the chance of default and the share lost. Farming loans are hit harder when the harvest fails, and trade and transport loans when the shilling falls sharply.
+5. **Add up the losses** and take them off the capital.
 
-**chance the member stops paying × share of the money lost if they do × amount still owed**
+Here is one loan in a normal year. The member owes KES 82,200 and has good collateral, so the expected loss is 1.43% × 26.8% × 82,200 = **KES 315**.
 
-1. The program creates the 2,000 loans and sorts them into healthy, worrying and already in trouble.
-2. Each loan gets a chance of default and a share that would be lost. Loans backed by collateral, something the lender can sell, lose less.
-3. A worse economy (growth, inflation, interest rates, jobs, the shilling, farm output) pushes both up.
-4. The losses are added up, written to an Excel report and taken off the SACCO's capital.
+The [notebook](https://nbviewer.org/github/alvenyuka/SACCO-Stress-Test/blob/main/SACCO_Stress_Test.ipynb) goes through it step by step, and the [Excel report](outputs/sacco_stress_test_report.xlsx) has the tables.
 
 ## Choices I made
 
-- **I made up the loans instead of using a real lender's records.** The same loans are created on every run, so anyone can repeat the results.
-- **The three situations are my own and not official ones.** They do not come from the Central Bank of Kenya or SASRA, the SACCO regulator.
-- **Losses depend on collateral rather than one flat rate.** A loan backed by property loses less than one backed by nothing.
+- **I invented the loans instead of using a real lender's records.** Real ones are private. The same loans come out on every run, so anyone can check the results.
+- **The three situations are my own, not official ones.** They do not come from the Central Bank of Kenya or SASRA, the SACCO regulator.
+- **I report the date problem beside the main result rather than quietly fixing it.** Either the dates or the days late could be wrong, and only the SACCO could say which.
 
 ## Limits
 
-- The chances of default and the severity of each situation are my assumptions, not taken from past SACCO records.
-- A healthy loan stays in the healthy group even in the very bad year. In practice some would move to a worse group, so the worst loss is probably too low.
-- I assumed the SACCO starts with capital equal to 15% of its loans.
+- The loans are invented and the chances of default are my guesses. This shows how the test works, not the health of any SACCO.
+- A healthy loan stays in the healthy group even in a very bad year. If one in ten got worse, capital would drop to 4.8%.
+- The minimum is a simple check against total loans, not the full legal calculation.
+- I count only losses. The interest the SACCO earns in the year, its running costs and anything already set aside are left out.
+- The amount to set aside covers one year. The accounting rule asks for losses over the whole life of a loan once it is late, so the real figure would be higher.
 
 ## How to run it
 
 ```bash
 pip install -r requirements.txt
-PYTHONIOENCODING=utf-8 python stress_test_engine.py   # prints the results and writes the Excel report
-python make_figures.py                                 # draws the charts
+python report.py          # prints the results and writes the Excel report
+python make_figures.py    # writes outputs/results.json and the charts
+python -m pytest          # runs the tests
 ```
 
-In PowerShell, run `$env:PYTHONIOENCODING='utf-8'` first, then `python stress_test_engine.py`.
-
-## Where things are
-
-The loss calculation is in `stress_test_engine.py`, and the capital test and charts are in `make_figures.py`. The Excel report is in `outputs/`. For the IFRS 9 detail (stages, PD, LGD, ECL), see the [technical notes](docs/TECHNICAL_NOTES.md).
+`stress_test_engine.py` holds the loan book and the loss calculation, and `what_if.py` the changed assumptions. The [technical notes](docs/TECHNICAL_NOTES.md) list every assumption.
 
 ## License
 

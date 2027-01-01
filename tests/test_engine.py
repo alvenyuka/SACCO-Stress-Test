@@ -1,5 +1,4 @@
-"""Checks that the engine is reproducible, behaves sensibly under stress, and that the committed
-outputs/results.json (the source of every README figure) matches a fresh run."""
+"""Tests for the losses, the capital sums and the saved results."""
 import json
 import os
 
@@ -15,8 +14,10 @@ def fresh():
     return mf.build_results()
 
 
-def test_same_seed_same_results(fresh):
-    assert mf.build_results()["scenarios"] == fresh["scenarios"]
+def test_same_seed_same_loans():
+    first = mf.PortfolioGenerator(seed=42).generate(200)
+    second = mf.PortfolioGenerator(seed=42).generate(200)
+    assert first == second
 
 
 def test_losses_rise_with_severity(fresh):
@@ -37,7 +38,7 @@ def test_capital_arithmetic(fresh):
     for v in fresh["scenarios"].values():
         ratio = (mf.EQUITY_SHARE * out - v["total_ecl_kes"]) / out
         assert v["capital_ratio_after_losses"] == pytest.approx(ratio, abs=1e-9)
-        expected_gap = max(0.0, mf.MIN_CAR * out - (mf.EQUITY_SHARE * out - v["total_ecl_kes"]))
+        expected_gap = max(0.0, mf.MIN_CAPITAL_RATIO * out - (mf.EQUITY_SHARE * out - v["total_ecl_kes"]))
         assert v["capital_shortfall_to_minimum_kes"] == pytest.approx(expected_gap, abs=0.01)
     assert fresh["scenarios"]["base"]["capital_shortfall_to_minimum_kes"] == 0
     assert fresh["scenarios"]["severe"]["capital_shortfall_to_minimum_kes"] > 0
@@ -49,8 +50,7 @@ def test_committed_results_match_a_fresh_run(fresh):
     assert committed == json.loads(json.dumps(fresh))
 
 
-def test_sector_rankings_the_readme_states(fresh):
-    # README question 4: agriculture has the highest adverse loss rate, education the largest loss in shillings
+def test_sector_rankings_the_notes_state(fresh):
     sectors = fresh["adverse_by_sector"]
     highest_rate_sector = None
     largest_loss_sector = None
